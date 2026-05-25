@@ -542,7 +542,7 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
       }
 
       // ── CAMERA ────────────────────────────────────────────────────────────
-      const camX = Math.max(PLAYER_START_X, Math.min(s.pos.x, 56));
+      const camX = Math.max(PLAYER_START_X, Math.min(s.pos.x, 55));
       const camY = 0;
 
       // ── DRAW ──────────────────────────────────────────────────────────────
@@ -564,7 +564,7 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
 
       // Background school building
       {
-        const { sx, sy } = w2s(65, 2, camX, cw, ch);
+        const { sx, sy } = w2s(62, 2, camX, cw, ch);
         ctx.fillStyle = "#D8C5A0"; ctx.fillRect(sx-80, sy-70, 160, 100);
         ctx.fillStyle = "#AA3333";
         ctx.beginPath(); ctx.moveTo(sx-90, sy-70); ctx.lineTo(sx, sy-110); ctx.lineTo(sx+90, sy-70); ctx.closePath(); ctx.fill();
@@ -623,10 +623,11 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
         ctx.fillRect(0, 0, cw, ch);
       }
 
-      // Stage 2 indicator
-      const { sx: sx2, sy: sy2 } = w2s(s.pos.x, 4.5, camX, cw, ch);
-      ctx.font = "bold 12px Arial"; ctx.fillStyle = "rgba(255,255,255,0.6)";
-      ctx.textAlign = "center"; ctx.fillText("⬆ TOP LINE = SAFETY + REAL DOOR", sx2, sy2);
+      // Stage 2 hint label — just above the elevated platforms (y=-2, top=-1.75)
+      // Draw it 1.5 units above the platform top = world y = -0.25
+      const { sx: sx2, sy: sy2 } = w2s(s.pos.x, -0.1, camX, cw, ch);
+      ctx.font = "bold 12px Arial"; ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.textAlign = "center"; ctx.fillText("⬆ JUMP UP FOR SAFETY — REAL DOOR IS UP AHEAD", sx2, sy2);
 
       if (s.dead) {
         ctx.fillStyle = "rgba(255,0,0,0.25)"; ctx.fillRect(0, 0, cw, ch);
