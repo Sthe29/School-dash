@@ -1,40 +1,51 @@
 import { useState } from "react";
 import TitleScreen from "./screens/TitleScreen";
 import Game from "./game/Game";
+import Game2 from "./game/Game2";
 import WinScreen from "./screens/WinScreen";
 import DeathScreen from "./screens/DeathScreen";
 
-export type GameState = "title" | "playing" | "win" | "dead";
+export type GameState = "title" | "playing1" | "win1" | "playing2" | "win2" | "dead";
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>("title");
   const [soundOn, setSoundOn] = useState(true);
   const [lives, setLives] = useState(3);
+  const [stage, setStage] = useState(1);
 
   const handleStart = () => {
     setLives(3);
-    setGameState("playing");
+    setStage(1);
+    setGameState("playing1");
   };
 
-  const handleWin = () => setGameState("win");
+  const handleWin1 = () => setGameState("win1");
+  const handleWin2 = () => setGameState("win2");
+
+  const handleNextStage = () => {
+    setLives(3);
+    setStage(2);
+    setGameState("playing2");
+  };
 
   const handleDie = () => {
     const newLives = lives - 1;
     setLives(newLives);
-    if (newLives <= 0) {
-      setGameState("dead");
-    } else {
-      setGameState("dead");
-    }
+    setGameState("dead");
+  };
+
+  const handleRetry = () => {
+    setGameState(stage === 1 ? "playing1" : "playing2");
   };
 
   const handleRestart = () => {
     setLives(3);
-    setGameState("playing");
+    setStage(1);
+    setGameState("playing1");
   };
 
-  const handleRetry = () => {
-    setGameState("playing");
+  const handleMenu = () => {
+    setGameState("title");
   };
 
   return (
@@ -46,19 +57,49 @@ export default function App() {
           onStart={handleStart}
         />
       )}
-      {gameState === "playing" && (
+
+      {gameState === "playing1" && (
         <Game
           soundOn={soundOn}
           lives={lives}
-          onWin={handleWin}
+          onWin={handleWin1}
           onDie={handleDie}
         />
       )}
-      {gameState === "win" && (
-        <WinScreen onPlayAgain={handleRestart} />
+
+      {gameState === "win1" && (
+        <WinScreen
+          stage={1}
+          onNextStage={handleNextStage}
+          onPlayAgain={handleRestart}
+          onMenu={handleMenu}
+        />
       )}
+
+      {gameState === "playing2" && (
+        <Game2
+          soundOn={soundOn}
+          lives={lives}
+          onWin={handleWin2}
+          onDie={handleDie}
+        />
+      )}
+
+      {gameState === "win2" && (
+        <WinScreen
+          stage={2}
+          onPlayAgain={handleRestart}
+          onMenu={handleMenu}
+        />
+      )}
+
       {gameState === "dead" && (
-        <DeathScreen lives={lives} onRetry={handleRetry} onMenu={handleRestart} />
+        <DeathScreen
+          lives={lives}
+          stage={stage}
+          onRetry={handleRetry}
+          onMenu={handleMenu}
+        />
       )}
     </div>
   );
