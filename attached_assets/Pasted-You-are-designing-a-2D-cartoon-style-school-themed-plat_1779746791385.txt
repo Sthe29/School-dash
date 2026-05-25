@@ -1,0 +1,92 @@
+You are designing a 2D cartoon-style school-themed platformer game called “School Escape: The brAIniacs Edition”.
+
+The game is a side-view precision platformer inspired by classic games like Super Mario Bros and modern troll-platformers like Level Devil.
+
+## CORE CONCEPT
+The player is a student trying to reach the classroom door at the end of each level while navigating school-themed obstacles, traps, and rule-changing powerups.
+
+The environment is structured into horizontal “lanes” or platform lines (top, middle, bottom), where the player can jump between them.
+
+The player can always see the goal (the door), but the path to it is deceptive and filled with hidden mechanics.
+
+---
+
+## CORE GAMEPLAY LOOP
+1. Player spawns at the start of the level
+2. Learns movement (left, right, jump)
+3. Encounters simple obstacles
+4. Collects powerups with unique abilities
+5. Encounters a fake-safe object or trap
+6. Learns to adapt to deception mechanics
+7. Reaches the door to complete the level
+
+---
+
+## VISUAL STYLE
+- Cartoon-style, school-themed aesthetic
+- Bright, readable colors
+- Exaggerated animations
+- Simple geometric shapes (books, desks, laptops, doors)
+- Floating objects indicate powerups
+- Static grounded objects indicate physical platforms or traps
+
+---
+
+## POWERUPS
+Powerups are school-related objects that change gameplay rules:
+
+- Floating Textbook: reveals hidden traps or platforms
+- Laptop: slows time briefly
+- Energy Drink: increases movement speed
+- Calculator: freezes moving obstacles
+- Backpack: extra protection or life
+
+Powerups always float and glow slightly to differentiate them from normal objects.
+
+---
+
+## TRAP SYSTEM
+The game uses deceptive “troll” mechanics:
+
+- Fake textbook platforms that look safe but collapse when stepped on
+- Hidden traps that activate near the door
+- Objects that appear safe but behave unexpectedly
+
+The first level introduces only ONE troll trap near the end of the stage to teach the player that not everything in the environment can be trusted.
+
+---
+
+## LEVEL DESIGN (STAGE 1)
+Stage 1 serves as a tutorial level:
+- Teaches movement and jumping
+- Introduces powerups with live demonstration
+- Introduces a normal obstacle
+- Warns the player about hidden traps
+- Contains one fake textbook platform near the door as the final surprise trap
+- Ends with the player reaching the classroom door
+
+---
+
+## UI / MENU SYSTEM
+When the game starts in the browser:
+- A cartoon-style title screen appears
+- Main menu includes:
+  - Start Game (Stage 1)
+  - Sound toggle
+- A loading warning message appears:
+  “Some lessons cannot be escaped… especially the ones you don’t see coming.”
+- Footer: “Powered by The brAIniacs”
+
+---
+
+## TONE / EXPERIENCE
+- Fun but slightly deceptive
+- Funny school humor
+- Builds trust, then breaks it lightly through traps
+- Encourages learning through experimentation
+- Rewards observation and patience
+
+---
+
+## DESIGN GOAL
+Create a fun, addictive, school-themed platformer that teaches players to observe carefully, adapt quickly, and distrust appearances while keeping gameplay fair and enjoyable.
