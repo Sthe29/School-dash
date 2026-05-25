@@ -13,7 +13,7 @@ export interface PowerupData {
   id: string;
   x: number;
   y: number;
-  type: "textbook" | "laptop" | "energyDrink" | "calculator" | "backpack";
+  type: "textbook" | "laptop" | "energyDrink" | "calculator" | "backpack" | "labCoat";
   label: string;
   color: string;
 }
@@ -65,10 +65,12 @@ export const FAKE_TOP: PlatformData = {
 };
 
 export const level2Powerups: PowerupData[] = [
-  { id: "l2p1", x: -8,  y: 2,   type: "backpack",    label: "Backpack",    color: "#E8763A" },
-  { id: "l2p2", x: 12,  y: 3.5, type: "calculator",  label: "Calculator",  color: "#7EC8E3" },
-  { id: "l2p3", x: 29,  y: 3,   type: "laptop",      label: "Laptop",      color: "#98FB98" },
-  { id: "l2p4", x: 45,  y: 3.5, type: "energyDrink", label: "Energy Drink",color: "#FFD700" },
+  { id: "l2p1", x: -8,  y: 2.5, type: "backpack",    label: "Backpack",    color: "#E8763A" },
+  { id: "l2p2", x: 5,   y: 3,   type: "labCoat",     label: "Lab Coat",    color: "#E8F4FF" },
+  { id: "l2p3", x: 18,  y: 3,   type: "calculator",  label: "Calculator",  color: "#7EC8E3" },
+  { id: "l2p4", x: 31,  y: 3,   type: "laptop",      label: "Laptop",      color: "#98FB98" },
+  { id: "l2p5", x: 43,  y: 3,   type: "labCoat",     label: "Lab Coat",    color: "#E8F4FF" },
+  { id: "l2p6", x: 52,  y: 3,   type: "energyDrink", label: "Energy Drink",color: "#FFD700" },
 ];
 
 // Fake door position (on ground3)

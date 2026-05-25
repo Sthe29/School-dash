@@ -52,6 +52,7 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
   const [collected, setCollected] = useState<CollectedPowerup[]>([]);
   const [hint, setHint] = useState("Stage 2: Things are not what they seem…");
   const [overlay, setOverlay] = useState<{ msg: string; sub: string; color: string } | null>(null);
+  const [shieldTimer, setShieldTimer] = useState(0);
 
   const showHint = useCallback((msg: string) => {
     setHint(msg);
@@ -114,6 +115,11 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
       // Fake door
       fakeDoorTriggered: false,
       fakeDoorFlash: 0,
+
+      // Lab coat shield
+      labCoatActive: false,
+      labCoatTimer: 0,
+      labCoatFlicker: 0,
     };
 
     const collectedListRef = { current: [] as CollectedPowerup[] };
@@ -290,26 +296,71 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
 
     function drawPlayerChar(ctx: CanvasRenderingContext2D,
                             px: number, py: number, camX: number,
-                            cw: number, ch: number, facing: 1 | -1, t: number, onGround: boolean) {
+                            cw: number, ch: number, facing: 1 | -1, t: number,
+                            onGround: boolean, labCoatActive: boolean, labCoatFlicker: number) {
       const { sx, sy } = w2s(px, py, camX, cw, ch);
       const pw = PLAYER_WIDTH * SCALE, ph = PLAYER_HEIGHT * SCALE;
+
+      // Shield glow aura (drawn BEHIND player)
+      if (labCoatActive) {
+        const lowTime = s.labCoatTimer < 3;
+        const flickerVisible = !lowTime || Math.sin(labCoatFlicker * 18) > 0;
+        if (flickerVisible) {
+          const auraAlpha = 0.28 + Math.sin(labCoatFlicker * 6) * 0.12;
+          const auraGrd = ctx.createRadialGradient(sx, sy, pw * 0.3, sx, sy, pw * 1.4);
+          auraGrd.addColorStop(0, `rgba(100, 200, 255, ${auraAlpha})`);
+          auraGrd.addColorStop(1, "rgba(100, 200, 255, 0)");
+          ctx.fillStyle = auraGrd;
+          ctx.beginPath(); ctx.arc(sx, sy, pw * 1.4, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = `rgba(150, 230, 255, ${0.6 + Math.sin(labCoatFlicker * 8) * 0.3})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(sx, sy, pw * 0.9, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
       ctx.save(); ctx.translate(sx, sy);
       if (facing === -1) ctx.scale(-1, 1);
 
+      // Shadow
       ctx.fillStyle = "rgba(0,0,0,0.15)";
       ctx.beginPath(); ctx.ellipse(0, ph/2 + 3, pw/2, 5, 0, 0, Math.PI * 2); ctx.fill();
 
+      // Backpack
       drawRR(ctx, -pw/2 - 11, -ph*0.25, 12, ph*0.55, 4, "#E8763A");
+
+      // Legs
       const legAnim = onGround ? Math.sin(t * 8) * 3 : 0;
       drawRR(ctx, -pw/2 + 3, ph*0.18, pw/2 - 4, ph*0.38, 4, "#2C5282");
       drawRR(ctx, 2, ph*0.18 + legAnim, pw/2 - 4, ph*0.38, 4, "#2C5282");
       drawRR(ctx, -pw/2 + 2, ph*0.5, pw/2 - 2, 8, 3, "#111");
       drawRR(ctx, 2, ph*0.5 - legAnim, pw/2 + 4, 8, 3, "#333");
+
+      // Shirt (blue, or white lab coat on top when shield active)
       drawRR(ctx, -pw/2 + 2, -ph*0.12, pw - 4, ph*0.35, 5, "#4A90D9");
       ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-3, -ph*0.12, 6, 14);
+
+      if (labCoatActive) {
+        // Lab coat — white coat over the shirt, wider and longer
+        drawRR(ctx, -pw/2, -ph*0.15, pw + 2, ph*0.42, 5, "rgba(235,245,255,0.95)");
+        // Coat lapels
+        ctx.fillStyle = "rgba(200,230,255,0.8)";
+        ctx.beginPath(); ctx.moveTo(-4, -ph*0.15); ctx.lineTo(4, -ph*0.15); ctx.lineTo(8, ph*0.1); ctx.lineTo(0, ph*0.05); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-4, -ph*0.15); ctx.lineTo(-10, ph*0.1); ctx.lineTo(-2, ph*0.05); ctx.closePath(); ctx.fill();
+        // Coat buttons
+        ctx.fillStyle = "#7EC8E3";
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath(); ctx.arc(0, -ph*0.05 + i * (ph * 0.12), 2, 0, Math.PI * 2); ctx.fill();
+        }
+        // Coat pocket
+        drawRR(ctx, pw/2 - 14, ph*0.1, 12, 9, 2, "rgba(200,225,245,0.9)");
+      }
+
+      // Head
       drawRR(ctx, -pw/2 + 5, -ph/2, pw - 10, ph*0.4, 8, "#FDBCB4");
       drawRR(ctx, -pw/2 + 4, -ph/2, pw - 8, ph*0.18, 7, "#3A2000");
 
+      // Eyes
       ctx.fillStyle = "#222";
       ctx.beginPath(); ctx.arc(pw/2 - 18, -ph*0.24, 4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "white";
@@ -318,8 +369,15 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
       ctx.beginPath(); ctx.arc(pw/2 - 8, -ph*0.24, 4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "white";
       ctx.beginPath(); ctx.arc(pw/2 - 6, -ph*0.26, 2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#AA4040"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(pw/2 - 13, -ph*0.14, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+
+      // Smile (confident grin when shielded)
+      ctx.strokeStyle = labCoatActive ? "#1A8A1A" : "#AA4040";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pw/2 - 13, -ph * (labCoatActive ? 0.18 : 0.14), 5,
+              labCoatActive ? 0.1 : 0.2, Math.PI - (labCoatActive ? 0.1 : 0.2));
+      ctx.stroke();
+
       ctx.restore();
     }
 
@@ -335,6 +393,18 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
       if (!s.dead && !s.won) {
         const keys = keysRef.current;
         if (s.speedTimer > 0) { s.speedTimer -= dt; if (s.speedTimer <= 0) s.speedMult = 1; }
+
+        // Lab coat shield countdown
+        if (s.labCoatActive) {
+          s.labCoatTimer -= dt;
+          s.labCoatFlicker += dt;
+          if (s.labCoatTimer <= 0) {
+            s.labCoatActive = false;
+            s.labCoatTimer = 0;
+            showHint("🥼 Lab Coat wore off! Watch out for students!");
+          }
+          setShieldTimer(Math.ceil(s.labCoatTimer));
+        }
 
         const isLeft  = keys.has("ArrowLeft")  || keys.has("KeyA");
         const isRight = keys.has("ArrowRight") || keys.has("KeyD");
@@ -422,7 +492,11 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
           // Enemy hits player
           if (en.alive && aabb(s.pos.x, s.pos.y, PLAYER_WIDTH * 0.8, PLAYER_HEIGHT * 0.8,
                                en.x, en.y, PLAYER_WIDTH, PLAYER_HEIGHT)) {
-            if (!s.dead) {
+            if (s.labCoatActive) {
+              // Shield absorbs the hit — bounce enemy away
+              en.vx = Math.abs(en.vx) * 0.8; // send enemy back
+              en.vy = 4;
+            } else if (!s.dead) {
               s.dead = true;
               setTimeout(onDie, 600);
             }
@@ -437,10 +511,22 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
             const entry: CollectedPowerup = { id: pu.id, type: pu.type, label: pu.label };
             collectedListRef.current = [...collectedListRef.current, entry];
             setCollected([...collectedListRef.current]);
-            if (pu.type === "energyDrink") { s.speedMult = 1.8; s.speedTimer = 5; showHint("⚡ Speed boost! GO GO GO!"); }
-            else if (pu.type === "calculator") showHint("🧮 Calculator! Enemies slowed!");
-            else if (pu.type === "laptop") showHint("💻 Laptop! Keep moving!");
-            else if (pu.type === "backpack") showHint("🎒 Backpack equipped! Stay sharp!");
+            if (pu.type === "energyDrink") {
+              s.speedMult = 1.8; s.speedTimer = 5;
+              showHint("⚡ Speed boost! GO GO GO!");
+            } else if (pu.type === "labCoat") {
+              s.labCoatActive = true;
+              s.labCoatTimer = 9;
+              s.labCoatFlicker = 0;
+              setShieldTimer(9);
+              showOverlay("🥼 LAB COAT EQUIPPED!", "You can walk through students safely for 9 seconds!", "#1A5276", 2500);
+            } else if (pu.type === "calculator") {
+              showHint("🧮 Calculator! Keep counting your steps!");
+            } else if (pu.type === "laptop") {
+              showHint("💻 Laptop collected! Eyes open!");
+            } else if (pu.type === "backpack") {
+              showHint("🎒 Backpack on! You feel prepared!");
+            }
           }
         }
 
@@ -506,10 +592,12 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
         ctx.strokeStyle = "white"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(sx-ps/2, sy-ps/2, ps, ps, 8); ctx.stroke();
         ctx.font = `${ps * 0.75}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(
-          pu.type === "backpack" ? "🎒" : pu.type === "calculator" ? "🧮" :
-          pu.type === "laptop" ? "💻" : "⚡", sx, sy
-        );
+        const icon = pu.type === "labCoat" ? "🥼"
+          : pu.type === "backpack"    ? "🎒"
+          : pu.type === "calculator"  ? "🧮"
+          : pu.type === "laptop"      ? "💻"
+          : "⚡";
+        ctx.fillText(icon, sx, sy);
       }
 
       // Fake door (red if revealed, normal brown if not)
@@ -527,7 +615,7 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
       }
 
       // Player
-      drawPlayerChar(ctx, s.pos.x, s.pos.y, camX, cw, ch, s.playerFacing, s.floatTime, s.onGround);
+      drawPlayerChar(ctx, s.pos.x, s.pos.y, camX, cw, ch, s.playerFacing, s.floatTime, s.onGround, s.labCoatActive, s.labCoatFlicker);
 
       // Fake door flash overlay
       if (s.fakeDoorFlash > 0) {
@@ -566,6 +654,40 @@ export default function Game2({ lives, onWin, onDie }: GameProps) {
           fontFamily: "Arial Rounded MT Bold, Arial, sans-serif",
         }}>🏫 Stage 2 — The Escape</div>
       </div>
+
+      {/* Lab Coat shield timer badge */}
+      {shieldTimer > 0 && (
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
+          <div style={{
+            background: shieldTimer <= 3
+              ? `rgba(200,50,50,${0.6 + Math.sin(Date.now() / 150) * 0.4})`
+              : "rgba(20, 80, 160, 0.88)",
+            color: "white",
+            padding: "5px 18px",
+            borderRadius: "20px",
+            fontSize: "14px",
+            fontWeight: 900,
+            fontFamily: "Arial Rounded MT Bold, Arial, sans-serif",
+            border: `2px solid ${shieldTimer <= 3 ? "#FF8888" : "#7EC8E3"}`,
+            boxShadow: `0 0 12px ${shieldTimer <= 3 ? "rgba(255,80,80,0.6)" : "rgba(100,200,255,0.5)"}`,
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            transition: "background 0.2s",
+          }}>
+            <span style={{ fontSize: "16px" }}>🥼</span>
+            <span>SHIELD</span>
+            <span style={{
+              background: "rgba(255,255,255,0.2)",
+              borderRadius: "10px",
+              padding: "1px 8px",
+              minWidth: "28px",
+              textAlign: "center",
+              fontSize: "15px",
+            }}>{shieldTimer}s</span>
+          </div>
+        </div>
+      )}
 
       {/* Dramatic overlay messages */}
       {overlay && (
